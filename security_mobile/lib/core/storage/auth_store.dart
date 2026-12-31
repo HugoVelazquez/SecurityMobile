@@ -107,6 +107,6 @@ final authApiServiceProvider = Provider((ref) {
     region: 'us-east-1',
     domain: 'us-east-1xmro44ca8.auth.us-east-1.amazoncognito.com',
     redirectUri: 'com.company.securitymobile://callback',
-    scopes: ['email', 'openid', 'profile'],
+    scopes: ['email', 'openid', 'phone'],
   );
 });
