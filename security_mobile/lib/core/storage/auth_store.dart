@@ -62,6 +62,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
     required String email,
     required String cognitoSubject,
   }) {
+    print('[SecurityMobile] AuthNotifier.login - authenticated: true, username: $username, roles: $roles');
     state = state.copyWith(
       isAuthenticated: true,
       accessToken: accessToken,

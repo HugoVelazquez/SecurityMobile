@@ -44,12 +44,14 @@ class TokenStorage {
     required String username,
     required String email,
   }) async {
+    print('[SecurityMobile] TokenStorage.saveTokens - saving tokens: accessToken=${accessToken.isNotEmpty}, idToken=${idToken.isNotEmpty}, refreshToken=${refreshToken.isNotEmpty}');
     await _storage.write(key: _accessTokenKey, value: accessToken);
     await _storage.write(key: _idTokenKey, value: idToken);
     await _storage.write(key: _refreshTokenKey, value: refreshToken);
     await _storage.write(key: _cognitoSubjectKey, value: cognitoSubject);
     await _storage.write(key: _usernameKey, value: username);
     await _storage.write(key: _emailKey, value: email);
+    print('[SecurityMobile] TokenStorage.saveTokens - tokens saved');
   }
 
   Future<void> clearTokens() async {

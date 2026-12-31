@@ -82,6 +82,8 @@ class AuthService {
     required String code,
     required String codeVerifier,
   }) async {
+    print('[SecurityMobile] exchangeCodeForTokens - exchanging code for tokens');
+    print('[SecurityMobile] exchangeCodeForTokens - domain: $_domain, clientId: $_clientId, redirectUri: $_redirectUri');
     final response = await _dio.post(
       '$cognitoDomain/oauth2/token',
       data: {
@@ -98,6 +100,8 @@ class AuthService {
       ),
     );
 
+    print('[SecurityMobile] exchangeCodeForTokens - response status: ${response.statusCode}');
+
     if (response.statusCode == 200) {
       final data = response.data;
       await _tokenStorage.saveTokens(
@@ -108,7 +112,9 @@ class AuthService {
         username: data['username'] ?? '',
         email: data['email'] ?? '',
       );
+      print('[SecurityMobile] exchangeCodeForTokens - tokens saved successfully');
     } else {
+      print('[SecurityMobile] exchangeCodeForTokens - FAILED: ${response.statusCode} ${response.data}');
       throw Exception('Token exchange failed: ${response.statusCode} ${response.data}');
     }
   }

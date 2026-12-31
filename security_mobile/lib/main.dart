@@ -5,7 +5,9 @@ import 'core/theme/theme_provider.dart' as theme_provider;
 import 'router/app_router.dart';
 
 void main() {
+  print('[SecurityMobile] main() - App starting...');
   runApp(const ProviderScope(child: SecurityMobileApp()));
+  print('[SecurityMobile] main() - runApp called');
 }
 
 class SecurityMobileApp extends ConsumerWidget {

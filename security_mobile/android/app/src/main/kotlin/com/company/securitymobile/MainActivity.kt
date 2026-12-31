@@ -1,4 +1,4 @@
-package com.example.security_mobile
+package com.company.securitymobile
 
 import io.flutter.embedding.android.FlutterActivity
 

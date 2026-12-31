@@ -20,8 +20,10 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   @override
   void initState() {
     super.initState();
+    print('[SecurityMobile] LoginPage initState - generating PKCE pair');
     _codeVerifier = _generateCodeVerifier();
     _state = _generateState();
+    print('[SecurityMobile] LoginPage initState - codeVerifier: $_codeVerifier, state: $_state');
   }
 
   String _generateCodeVerifier() {
@@ -43,7 +45,11 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   }
 
   Future<void> _launchCognitoLogin() async {
-    if (_codeVerifier == null || _state == null) return;
+    print('[SecurityMobile] _launchCognitoLogin - starting');
+    if (_codeVerifier == null || _state == null) {
+      print('[SecurityMobile] _launchCognitoLogin - missing codeVerifier or state');
+      return;
+    }
 
     final authService = ref.read(authApiServiceProvider);
     final authUrl = authService.getAuthorizationUrl(
@@ -51,9 +57,12 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       state: _state!,
     );
 
+    print('[SecurityMobile] _launchCognitoLogin - authUrl: $authUrl');
     if (await canLaunchUrl(authUrl)) {
+      print('[SecurityMobile] _launchCognitoLogin - launching URL in browser');
       await launchUrl(authUrl, mode: LaunchMode.externalApplication);
     } else {
+      print('[SecurityMobile] _launchCognitoLogin - cannot launch URL');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Could not open browser for login')),
