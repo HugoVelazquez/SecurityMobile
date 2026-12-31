@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'dart:math';
 
@@ -104,9 +105,10 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       );
 
       if (mounted) {
-        Navigator.of(context).pushReplacementNamed('/dashboard');
+        context.go('/dashboard');
       }
     } catch (e) {
+      print('[SecurityMobile] _handleCallback - LOGIN FAILED: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Login failed: $e')),

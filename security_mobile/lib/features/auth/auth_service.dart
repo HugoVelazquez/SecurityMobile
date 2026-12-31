@@ -10,6 +10,7 @@ class AuthService {
   final Dio _dio;
   final TokenStorage _tokenStorage;
   final String _clientId;
+  final String? _clientSecret;
   final String _poolId;
   final String _region;
   final String _domain;
@@ -20,6 +21,7 @@ class AuthService {
     required Dio dio,
     required TokenStorage tokenStorage,
     required String clientId,
+    String? clientSecret,
     required String poolId,
     required String region,
     required String domain,
@@ -28,6 +30,7 @@ class AuthService {
   }) : _dio = dio,
        _tokenStorage = tokenStorage,
        _clientId = clientId,
+       _clientSecret = clientSecret,
        _poolId = poolId,
        _region = region,
        _domain = domain,
@@ -83,16 +86,21 @@ class AuthService {
     required String codeVerifier,
   }) async {
     print('[SecurityMobile] exchangeCodeForTokens - exchanging code for tokens');
-    print('[SecurityMobile] exchangeCodeForTokens - domain: $_domain, clientId: $_clientId, redirectUri: $_redirectUri');
+    print('[SecurityMobile] exchangeCodeForTokens - domain: $_domain, clientId: $_clientId, redirectUri: $_redirectUri, clientSecret: ${_clientSecret != null ? 'set' : 'not set'}');
+    final formData = {
+      'grant_type': 'authorization_code',
+      'client_id': _clientId,
+      'code': code,
+      'redirect_uri': _redirectUri,
+      'code_verifier': codeVerifier,
+    };
+    if (_clientSecret != null && _clientSecret!.isNotEmpty) {
+      formData['client_secret'] = _clientSecret!;
+      print('[SecurityMobile] exchangeCodeForTokens - including client_secret');
+    }
     final response = await _dio.post(
       '$cognitoDomain/oauth2/token',
-      data: {
-        'grant_type': 'authorization_code',
-        'client_id': _clientId,
-        'code': code,
-        'redirect_uri': _redirectUri,
-        'code_verifier': codeVerifier,
-      },
+      data: formData,
       options: Options(
         headers: {
           'Content-Type': 'application/x-www-form-urlencoded',
