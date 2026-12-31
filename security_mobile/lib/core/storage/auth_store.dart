@@ -103,7 +103,7 @@ final authApiServiceProvider = Provider((ref) {
     dio: Dio(),
     tokenStorage: TokenStorage(FlutterSecureStorage()),
     clientId: '7dl7fchmj8hfq7hqednu2a81ss',
-    clientSecret: '4diufordcl4eagce2dek1963bblmaapj2dk50a4a1ktu2dp6352',  // Uncomment and set if your Cognito App Client is confidential
+    clientSecret: 'CLIENT_SECRET',  // Uncomment and set if your Cognito App Client is confidential
     poolId: 'us-east-1_XmrO44CA8',
     region: 'us-east-1',
     domain: 'us-east-1xmro44ca8.auth.us-east-1.amazoncognito.com',
