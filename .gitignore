@@ -13,6 +13,11 @@ android/local.properties
 # Dart/Flutter crash report
 crash_report.txt
 
+# IDE
+.idea/
+.metadata/
+.flutter-plugins-dependencies
+
 # OS
 .DS_Store
 Thumbs.db
