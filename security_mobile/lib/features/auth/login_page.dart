@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:webview_flutter/webview_flutter.dart';
 import 'dart:math';
 
 import '../../core/storage/auth_store.dart';
@@ -57,15 +57,25 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       state: _state!,
     );
 
-    print('[SecurityMobile] _launchCognitoLogin - authUrl: $authUrl');
-    if (await canLaunchUrl(authUrl)) {
-      print('[SecurityMobile] _launchCognitoLogin - launching URL in browser');
-      await launchUrl(authUrl, mode: LaunchMode.externalApplication);
+    print('[SecurityMobile] _launchCognitoLogin - opening WebView for auth URL: $authUrl');
+
+    if (!mounted) return;
+
+    final code = await Navigator.of(context).push<String>(
+      MaterialPageRoute(
+        builder: (context) => CognitoWebView(authUrl: authUrl),
+      ),
+    );
+
+    print('[SecurityMobile] _launchCognitoLogin - WebView returned code: $code');
+
+    if (code != null && code.isNotEmpty) {
+      await _handleCallback(code);
     } else {
-      print('[SecurityMobile] _launchCognitoLogin - cannot launch URL');
+      print('[SecurityMobile] _launchCognitoLogin - no code returned from WebView');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not open browser for login')),
+          const SnackBar(content: Text('Login cancelled')),
         );
       }
     }
@@ -165,6 +175,125 @@ class _LoginPageState extends ConsumerState<LoginPage> {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// In-app WebView for Cognito OAuth authentication.
+/// Loads the authorization URL and intercepts the redirect callback
+/// to extract the authorization code without leaving the app.
+class CognitoWebView extends StatefulWidget {
+  final Uri authUrl;
+
+  const CognitoWebView({super.key, required this.authUrl});
+
+  @override
+  State<CognitoWebView> createState() => _CognitoWebViewState();
+}
+
+class _CognitoWebViewState extends State<CognitoWebView> {
+  late WebViewController _controller;
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    print('[SecurityMobile] CognitoWebView initState - loading auth URL');
+
+    _controller = WebViewController()
+      ..setJavaScriptMode(JavaScriptMode.unrestricted)
+      ..setBackgroundColor(const Color(0xFF000000))
+      ..setNavigationDelegate(
+        NavigationDelegate(
+          onProgress: (int progress) {
+            print('[SecurityMobile] CognitoWebView loading: $progress%');
+          },
+          onPageStarted: (String url) {
+            print('[SecurityMobile] CognitoWebView page started: $url');
+            _checkCallbackUrl(url);
+          },
+          onPageFinished: (String url) {
+            print('[SecurityMobile] CognitoWebView page finished: $url');
+            setState(() => _isLoading = false);
+            _checkCallbackUrl(url);
+          },
+          onWebResourceError: (WebResourceError error) {
+            print('[SecurityMobile] CognitoWebView error: ${error.description}');
+          },
+          onNavigationRequest: (NavigationRequest request) {
+            print('[SecurityMobile] CognitoWebView navigation: ${request.url}');
+            if (_isCallbackUrl(request.url)) {
+              print('[SecurityMobile] CognitoWebView - callback URL detected, navigating back');
+              return NavigationDecision.prevent;
+            }
+            if (request.url.contains('/error?')) {
+              print('[SecurityMobile] CognitoWebView - error page detected');
+              return NavigationDecision.prevent;
+            }
+            return NavigationDecision.navigate;
+          },
+        ),
+      )
+      ..loadRequest(widget.authUrl);
+  }
+
+  /// Check if the URL is the Cognito OAuth callback redirect
+  bool _isCallbackUrl(String url) {
+    return url.startsWith('com.company.securitymobile://callback') ||
+        url.startsWith('https://com.company.securitymobile/callback') ||
+        url.contains('com.company.securitymobile://callback?code=');
+  }
+
+  /// Extract the authorization code from the callback URL
+  void _checkCallbackUrl(String url) {
+    if (!_isCallbackUrl(url)) return;
+
+    final uri = Uri.tryParse(url);
+    if (uri == null) {
+      print('[SecurityMobile] CognitoWebView - failed to parse callback URL');
+      return;
+    }
+
+    final code = uri.queryParameters['code'];
+    final error = uri.queryParameters['error'];
+    final errorDescription = uri.queryParameters['error_description'];
+
+    if (error != null) {
+      print('[SecurityMobile] CognitoWebView - OAuth error: $error - $errorDescription');
+      if (mounted) {
+        Navigator.of(context).pop<String?>(null);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Login error: $errorDescription ?? $error')),
+        );
+      }
+      return;
+    }
+
+    if (code != null && code.isNotEmpty) {
+      print('[SecurityMobile] CognitoWebView - authorization code received');
+      if (mounted) {
+        Navigator.of(context).pop<String>(code);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Sign in with Cognito'),
+        leading: IconButton(
+          icon: const Icon(Icons.close),
+          onPressed: () => Navigator.of(context).pop<String?>(null),
+        ),
+      ),
+      body: Stack(
+        children: [
+          WebViewWidget(controller: _controller),
+          if (_isLoading)
+            const Center(child: CircularProgressIndicator()),
+        ],
       ),
     );
   }
